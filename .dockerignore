@@ -3,6 +3,9 @@ __pycache__/
 .git/
 tests/
 .pytest_cache/
+.venv/
 *.db
 *.db-wal
 *.db-shm
+*.log
+OPTIMIZATION_REPORT.md

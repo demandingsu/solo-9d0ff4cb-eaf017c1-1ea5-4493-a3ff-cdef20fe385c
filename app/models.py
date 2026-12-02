@@ -1,7 +1,7 @@
 """Pydantic request/response models."""
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
@@ -86,3 +86,4 @@ class ScheduleJobOut(BaseModel):
     created_at: str
     finished_at: Optional[str] = None
     hint: Optional[str] = None
+    search_stats: Optional[dict[str, Any]] = None

@@ -71,6 +71,11 @@ def _run_job(job_id: int) -> None:
             "reasons_json": json.dumps(result["reasons"], ensure_ascii=False),
             "input_version": version,
             "snapshot_json": snapshot,
+            "stats_json": (
+                json.dumps(result["search_stats"], ensure_ascii=False)
+                if result.get("search_stats")
+                else None
+            ),
             "error": None,
         }
         db.save_job_result(conn, job_id, payload)

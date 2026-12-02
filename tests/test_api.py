@@ -154,6 +154,29 @@ def test_schedule_infeasible_explains(client):
     assert job["assignments"] == []
 
 
+def test_schedule_reports_compression_stats(client):
+    # 100 densely packed equivalent cues; one change across the whole sheet.
+    cues = [{"scheduled_second": i * 10, "extra_cap": 20} for i in range(100)]
+    r = client.put("/api/cues", json={"cues": cues})
+    assert r.status_code == 200, r.text
+    client.post(
+        "/api/changes",
+        json={"actor": "甲", "exit_cue": 1, "return_cue": 100,
+              "duration_seconds": 1000},  # window 990 + 10 needed
+    )
+    r = client.post("/api/schedules")
+    job = _wait_job(client, r.json()["id"])
+    assert job["status"] == "feasible"
+    assert job["total_extra"] == 10
+    stats = job["search_stats"]
+    assert stats is not None
+    assert stats["compressed"] is True
+    assert stats["cue_count"] == 100
+    assert stats["equivalence_segments"] == 1
+    assert stats["effect_vectors_enumerated"] == 1
+    assert job["extras"] == [{"cue_id": 2, "extra_seconds": 10}]
+
+
 def test_duration_patch_then_reschedule(client):
     _seed_cues(client, [(0, 10), (20, 10), (50, 10)])
     r = client.post(

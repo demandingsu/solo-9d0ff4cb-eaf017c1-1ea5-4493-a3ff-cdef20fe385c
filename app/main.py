@@ -96,6 +96,11 @@ def _job_to_out(row: dict) -> ScheduleJobOut:
         created_at=row["created_at"],
         finished_at=row["finished_at"],
         hint=hint,
+        search_stats=(
+            json.loads(row["stats_json"])
+            if "stats_json" in row.keys() and row["stats_json"]
+            else None
+        ),
     )
 
 

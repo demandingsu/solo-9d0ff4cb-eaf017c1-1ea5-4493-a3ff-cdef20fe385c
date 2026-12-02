@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS schedule_jobs (
     reasons_json     TEXT,
     input_version    INTEGER NOT NULL,
     snapshot_json    TEXT,
+    stats_json       TEXT,
     error            TEXT,
     created_at       TEXT    NOT NULL,
     finished_at      TEXT
@@ -48,6 +49,21 @@ CREATE TABLE IF NOT EXISTS meta (
     value TEXT NOT NULL
 );
 """
+
+# Additive columns for databases created by older releases.
+_MIGRATIONS = {
+    "schedule_jobs": [
+        ("stats_json", "ALTER TABLE schedule_jobs ADD COLUMN stats_json TEXT"),
+    ],
+}
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    for table, columns in _MIGRATIONS.items():
+        existing = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+        for column, ddl in columns:
+            if column not in existing:
+                conn.execute(ddl)
 
 
 def db_path() -> str:
@@ -66,6 +82,7 @@ def connect() -> sqlite3.Connection:
 def init_db() -> None:
     with _WRITE_LOCK, connect() as conn:
         conn.executescript(SCHEMA)
+        _migrate(conn)
         conn.execute(
             "INSERT OR IGNORE INTO meta(key, value) VALUES ('data_version', '0')"
         )
@@ -201,7 +218,7 @@ def save_job_result(conn: sqlite3.Connection, job_id: int, result: dict[str, Any
     conn.execute(
         "UPDATE schedule_jobs SET status=?, total_extra=?, extras_json=?, "
         "timeline_json=?, assignments_json=?, permutation_json=?, reasons_json=?, "
-        "input_version=?, snapshot_json=?, error=?, finished_at=? WHERE id=?",
+        "input_version=?, snapshot_json=?, stats_json=?, error=?, finished_at=? WHERE id=?",
         (
             result["status"],
             result.get("total_extra"),
@@ -212,6 +229,7 @@ def save_job_result(conn: sqlite3.Connection, job_id: int, result: dict[str, Any
             result.get("reasons_json"),
             result["input_version"],
             result.get("snapshot_json"),
+            result.get("stats_json"),
             result.get("error"),
             now_iso(),
             job_id,
